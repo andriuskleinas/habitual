@@ -10,7 +10,7 @@ import {
   todayISO,
   type ChallengeEval,
 } from '@shared/challenges';
-import { T } from '@/components/ui';
+import { Columns, T } from '@/components/ui';
 import { rulesOf, type Challenge } from '@/lib/data';
 import { useColors } from '@/lib/theme';
 
@@ -47,7 +47,7 @@ export function Chain({ challenge, recent }: { challenge: Challenge; recent?: nu
 
 function Figure({ label, value, unit, kept }: { label: string; value: string; unit: string; kept?: boolean }) {
   return (
-    <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${label}: ${value} ${unit}`}>
+    <View style={{ gap: 2 }} accessible accessibilityLabel={`${label}: ${value} ${unit}`}>
       <T variant="small" color="mutedForeground">{label}</T>
       <T variant="number" color={kept ? 'successInk' : 'foreground'} adjustsFontSizeToFit numberOfLines={1}>
         {value}
@@ -63,7 +63,7 @@ export function Scoreboard({ challenge, ev }: { challenge: Challenge; ev: Challe
   const unit = (n: number) => (n === 1 ? noun.one : noun.many);
   return (
     <View style={{ gap: 20 }}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <Columns gap={12}>
         <Figure label="Streak" value={String(ev.streak)} unit={unit(ev.streak)} kept />
         <Figure label="Best" value={String(ev.bestStreak)} unit={unit(ev.bestStreak)} />
         <Figure
@@ -71,7 +71,7 @@ export function Scoreboard({ challenge, ev }: { challenge: Challenge; ev: Challe
           value={formatCount(ev.mode === 'total' ? ev.totalLogged : ev.donePeriods)}
           unit={`of ${formatCount(ev.mode === 'total' ? (ev.totalTarget ?? 0) : (ev.totalPeriods ?? 0), ev.mode === 'total' ? challenge.target_unit : null)}`}
         />
-      </View>
+      </Columns>
       {ev.percent !== null && (
         <View
           accessible

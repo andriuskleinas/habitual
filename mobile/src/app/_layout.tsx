@@ -6,13 +6,13 @@ import {
 import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
-import { router, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
-import { linkable } from '@/components/home-button';
+import { CloseButton, linkable } from '@/components/header-buttons';
 import { setUpNotifications } from '@/lib/notifications';
 import { SessionProvider, useSession } from '@/lib/session';
 import { stackOptions } from '@/lib/stack-options';
@@ -42,6 +42,7 @@ function Navigator() {
   });
   const ready = !isLoading && (fontsLoaded || !!fontError);
   const signedIn = !!session;
+  const dark = useColorScheme() === 'dark';
 
   useEffect(() => {
     if (ready) SplashScreen.hide();
@@ -50,13 +51,21 @@ function Navigator() {
   if (!ready) return null;
 
   return (
-    <>
+    // Our own colours are set per screen; this is for the system's header buttons.
+    <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       <StatusBar style="auto" />
       {signedIn && Platform.OS !== 'web' && <NotificationLinks />}
       <Stack screenOptions={stackOptions(c)}>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
-          <Stack.Screen name="new" options={{ title: 'New challenge', presentation: 'modal' }} />
+          <Stack.Screen
+            name="new"
+            options={{
+              title: 'New challenge',
+              presentation: 'modal',
+              headerLeft: () => <CloseButton />,
+            }}
+          />
           <Stack.Screen name="challenge/[id]" options={linkable} />
           <Stack.Screen name="account/profile" options={{ title: 'Your details' }} />
           <Stack.Screen name="account/password" options={{ title: 'Password' }} />
@@ -69,7 +78,7 @@ function Navigator() {
         <Stack.Screen name="i/[token]" options={linkable} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
       </Stack>
-    </>
+    </ThemeProvider>
   );
 }
 

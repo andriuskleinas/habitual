@@ -1,14 +1,13 @@
-import { useState, type PropsWithChildren, type ReactNode } from 'react';
+import { Children, createContext, use, useState, type PropsWithChildren } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextInputProps,
@@ -19,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, useColors, type ColorName } from '@/lib/theme';
+import { useReveal } from '@/lib/use-reveal';
 
 /* ------------------------------------------------------------------- text -- */
 
@@ -39,6 +39,18 @@ const variants = {
   },
 } satisfies Record<string, TextStyle>;
 
+/**
+ * How far already-large type may grow with the phone's text size. Without a
+ * limit one word no longer fits a line and breaks in the middle. Everything
+ * else scales all the way.
+ */
+const maxScale: Partial<Record<keyof typeof variants, number>> = {
+  display: 1.6,
+  number: 1.6,
+  title: 1.9,
+  serif: 1.9,
+};
+
 export function T({
   variant = 'body',
   color = 'foreground',
@@ -50,6 +62,7 @@ export function T({
   return (
     <Text
       accessibilityRole={isHeader ? 'header' : undefined}
+      maxFontSizeMultiplier={maxScale[variant]}
       {...props}
       style={[variants[variant], { color: c[color] }, style]}
     />
@@ -58,29 +71,32 @@ export function T({
 
 /* ----------------------------------------------------------------- layout -- */
 
+/** Lets a field ask its screen to scroll it clear of the keyboard. */
+const RevealContext = createContext<() => void>(() => {});
+
 export function Screen({
   children,
   refreshing,
   onRefresh,
-  footer,
   topInset = false,
 }: PropsWithChildren<{
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** Pinned under the scroll area. */
-  footer?: ReactNode;
   /** For screens without a navigation header. */
   topInset?: boolean;
 }>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { scroll, onScroll, reveal } = useReveal();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={topInset ? 0 : insets.top + 44}
-    >
+    <View style={{ flex: 1, backgroundColor: c.background }}>
       <ScrollView
+        ref={scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        // Makes room for the keyboard on iOS. Android resizes the window itself.
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -96,10 +112,9 @@ export function Screen({
           ) : undefined
         }
       >
-        {children}
+        <RevealContext value={reveal}>{children}</RevealContext>
       </ScrollView>
-      {footer}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -117,6 +132,18 @@ export function Section({ title, children }: PropsWithChildren<{ title: string }
     <View style={{ gap: 12 }}>
       <T variant="heading">{title}</T>
       {children}
+    </View>
+  );
+}
+
+/** Equal columns, stacked instead when large text would break words in them. */
+export function Columns({ children, gap }: PropsWithChildren<{ gap: number }>) {
+  const stacked = useWindowDimensions().fontScale > 1.5;
+  return (
+    <View style={{ flexDirection: stacked ? 'column' : 'row', gap }}>
+      {Children.map(children, (child) => (
+        <View style={stacked ? undefined : { flex: 1 }}>{child}</View>
+      ))}
     </View>
   );
 }
@@ -213,6 +240,7 @@ export function Field({
 }: TextInputProps & { label: string; hint?: string }) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
+  const reveal = use(RevealContext);
   return (
     <View style={{ gap: 6 }}>
       <T variant="small" style={{ fontFamily: fonts.medium }}>
@@ -223,7 +251,12 @@ export function Field({
         accessibilityHint={hint}
         placeholderTextColor={c.mutedForeground}
         {...props}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          reveal();
+        }}
+        // Notes grow as they're typed.
+        onContentSizeChange={focused && props.multiline ? reveal : undefined}
         onBlur={() => setFocused(false)}
         style={[
           styles.input,
@@ -307,6 +340,7 @@ export function Row({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={detail ? `${title}, ${detail}` : title}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,

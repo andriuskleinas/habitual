@@ -6,7 +6,7 @@ import { cadenceLabel, formatDay, periodNoun } from '@shared/challenges';
 import { BUDDY_REACTIONS, type BuddyReaction } from '@shared/reactions';
 import { Scoreboard, Stake } from '@/components/progress';
 import { Moderation, Reactions } from '@/components/reactions';
-import { Button, Card, Field, Loading, Notice, Screen, Section, T } from '@/components/ui';
+import { Button, Card, Columns, Field, Loading, Notice, Screen, Section, T } from '@/components/ui';
 import { evaluate, fetchInvite, useData } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { SITE_URL, supabase } from '@/lib/supabase';
@@ -111,19 +111,18 @@ export default function InviteScreen() {
           />
         ) : signedIn ? (
           <>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Columns gap={10}>
               {BUDDY_REACTIONS.filter((r) => r.type !== 'note').map((r) => (
-                <View key={r.type} style={{ flex: 1 }}>
-                  <Button
-                    title={`${r.emoji} ${r.label}`}
-                    accessibilityLabel={r.label}
-                    variant={r.type === 'cheer' ? 'default' : 'outline'}
-                    disabled={busy}
-                    onPress={() => send(r.type)}
-                  />
-                </View>
+                <Button
+                  key={r.type}
+                  title={`${r.emoji} ${r.label}`}
+                  accessibilityLabel={r.label}
+                  variant={r.type === 'cheer' ? 'default' : 'outline'}
+                  disabled={busy}
+                  onPress={() => send(r.type)}
+                />
               ))}
-            </View>
+            </Columns>
             <Field
               label="Or leave a note"
               placeholder="Proud of you"
