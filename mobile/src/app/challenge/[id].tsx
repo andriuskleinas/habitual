@@ -92,7 +92,45 @@ export default function ChallengeScreen() {
   }
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing}>
+    <Screen
+      onRefresh={refresh}
+      refreshing={refreshing}
+      aside={
+        <>
+          <Scoreboard challenge={challenge} ev={ev} />
+
+          {data.token && (
+            <Card>
+              <T variant="heading">Your buddy</T>
+              <T color="mutedForeground">
+                Anyone with this link can watch, with or without the app. They sign in only to cheer.
+              </T>
+              <Button title="Share invite link" onPress={invite} variant="outline" />
+            </Card>
+          )}
+
+          {data.reactions.length > 0 && (
+            <Section title="From your buddies">
+              <Reactions reactions={data.reactions} canModerate onChange={reload} />
+            </Section>
+          )}
+
+          {recent.length > 0 && (
+            <Section title="Recent">
+              {recent.map((ci) => (
+                <T key={ci.date}>
+                  {formatDay(ci.date, { weekday: true })}
+                  <T color="successInk">{'  '}{ev.mode === 'tick' ? 'Kept' : formatCount(ci.value, unit)}</T>
+                  {ci.note ? <T color="mutedForeground">{'\n'}{ci.note}</T> : null}
+                </T>
+              ))}
+            </Section>
+          )}
+
+          <Button title="Delete challenge" variant="destructive" onPress={remove} disabled={busy} />
+        </>
+      }
+    >
       <T variant="display">{challenge.title}</T>
       <T color="mutedForeground" style={{ marginTop: -16 }}>
         {cadenceLabel(challenge.cadence, challenge.cadence_weekday)} · {formatDay(challenge.start_date)}
@@ -149,38 +187,6 @@ export default function ChallengeScreen() {
         </Card>
       )}
       {error && <Notice tone="error">{error}</Notice>}
-
-      <Scoreboard challenge={challenge} ev={ev} />
-
-      {data.token && (
-        <Card>
-          <T variant="heading">Your buddy</T>
-          <T color="mutedForeground">
-            Anyone with this link can watch, with or without the app. They sign in only to cheer.
-          </T>
-          <Button title="Share invite link" onPress={invite} variant="outline" />
-        </Card>
-      )}
-
-      {data.reactions.length > 0 && (
-        <Section title="From your buddies">
-          <Reactions reactions={data.reactions} canModerate onChange={reload} />
-        </Section>
-      )}
-
-      {recent.length > 0 && (
-        <Section title="Recent">
-          {recent.map((ci) => (
-            <T key={ci.date}>
-              {formatDay(ci.date, { weekday: true })}
-              <T color="successInk">{'  '}{ev.mode === 'tick' ? 'Kept' : formatCount(ci.value, unit)}</T>
-              {ci.note ? <T color="mutedForeground">{'\n'}{ci.note}</T> : null}
-            </T>
-          ))}
-        </Section>
-      )}
-
-      <Button title="Delete challenge" variant="destructive" onPress={remove} disabled={busy} />
     </Screen>
   );
 }

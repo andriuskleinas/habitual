@@ -1,4 +1,4 @@
-import { Children, createContext, use, useState, type PropsWithChildren } from 'react';
+import { Children, createContext, use, useState, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -74,12 +74,24 @@ export function T({
 /** Lets a field ask its screen to scroll it clear of the keyboard. */
 const RevealContext = createContext<() => void>(() => {});
 
+/** Narrowest window, at normal text size, that gets two columns. */
+const TWO_COLUMNS = 700;
+
+/**
+ * `aside` follows the children, or sits beside them when there's room, as on an
+ * open iPhone Duo. The gap is then exactly mid-window, so nothing crosses the
+ * fold. An empty `aside` (null or false) still keeps the children to the left
+ * page; leave it out for a centred form. Both layouts share one tree: folding the phone mid-sentence mustn't
+ * remount the field being typed in.
+ */
 export function Screen({
   children,
+  aside,
   refreshing,
   onRefresh,
   topInset = false,
 }: PropsWithChildren<{
+  aside?: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
   /** For screens without a navigation header. */
@@ -87,7 +99,9 @@ export function Screen({
 }>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const { scroll, onScroll, reveal } = useReveal();
+  const split = aside !== undefined && (width - insets.left - insets.right) / Math.max(fontScale, 1) >= TWO_COLUMNS;
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <ScrollView
@@ -98,10 +112,13 @@ export function Screen({
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: topInset ? insets.top + 24 : 16, paddingBottom: insets.bottom + 40 },
-        ]}
+        // The side insets differ: iPhone Duo keeps its clock and camera on one edge.
+        contentContainerStyle={{
+          paddingTop: topInset ? insets.top + 24 : 16,
+          paddingBottom: insets.bottom + 40,
+          paddingLeft: split ? 0 : insets.left,
+          paddingRight: split ? 0 : insets.right,
+        }}
         refreshControl={
           onRefresh ? (
             <RefreshControl
@@ -112,7 +129,18 @@ export function Screen({
           ) : undefined
         }
       >
-        <RevealContext value={reveal}>{children}</RevealContext>
+        <RevealContext value={reveal}>
+          <View style={split ? styles.split : styles.content}>
+            <View style={split ? [styles.half, { paddingLeft: insets.left + 20, paddingRight: 14 }] : styles.stack}>
+              {children}
+            </View>
+            {aside ? (
+              <View style={split ? [styles.half, { paddingLeft: 14, paddingRight: insets.right + 20 }] : styles.stack}>
+                {aside}
+              </View>
+            ) : null}
+          </View>
+        </RevealContext>
       </ScrollView>
     </View>
   );
@@ -359,6 +387,10 @@ export function Row({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 28, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  stack: { gap: 28 },
+  split: { flexDirection: 'row' },
+  // Not flex: 1, which would let the padding move the middle.
+  half: { width: '50%', gap: 28 },
   card: { borderWidth: 1, borderRadius: 24, padding: 18, gap: 14 },
   notice: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },

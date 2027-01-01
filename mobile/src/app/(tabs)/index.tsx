@@ -25,7 +25,7 @@ export default function TodayScreen() {
   if (!challenges) {
     if (!stale) return <Loading />;
     return (
-      <Screen topInset onRefresh={refresh} refreshing={refreshing}>
+      <Screen topInset aside={null} onRefresh={refresh} refreshing={refreshing}>
         <T variant="display">Today</T>
         <Notice>Can’t reach Habitual. Check your connection, then pull down to retry.</Notice>
       </Screen>
@@ -72,7 +72,19 @@ export default function TodayScreen() {
   );
 
   return (
-    <Screen topInset onRefresh={refresh} refreshing={refreshing}>
+    <Screen
+      topInset
+      onRefresh={refresh}
+      refreshing={refreshing}
+      aside={
+        rest.length + over.length > 0 && (
+          <>
+            {rest.length > 0 && <Section title="On track">{rest.map((s) => card(s))}</Section>}
+            {over.length > 0 && <Section title="Finished">{over.map((s) => card(s))}</Section>}
+          </>
+        )
+      }
+    >
       <T variant="display">Today</T>
       {stale && <Notice>You’re offline. This is the last saved copy.</Notice>}
       {waiting > 0 && (
@@ -104,8 +116,6 @@ export default function TodayScreen() {
         variant={challenges.length === 0 ? 'default' : 'outline'}
         onPress={() => router.push('/new')}
       />
-      {rest.length > 0 && <Section title="On track">{rest.map((s) => card(s))}</Section>}
-      {over.length > 0 && <Section title="Finished">{over.map((s) => card(s))}</Section>}
     </Screen>
   );
 }

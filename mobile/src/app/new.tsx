@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
   CADENCES,
@@ -37,7 +38,16 @@ const IN_A_ROW = [
 ] as const;
 const durations = DURATIONS.map((d) => ({ value: d.days as number, label: d.label }));
 
+/** A sheet can float clear of the phone's edges, so it measures its own insets. */
 export default function NewChallengeScreen() {
+  return (
+    <SafeAreaProvider>
+      <NewChallengeForm />
+    </SafeAreaProvider>
+  );
+}
+
+function NewChallengeForm() {
   const userId = useUserId();
   const [title, setTitle] = useState('');
   const [stake, setStake] = useState('');

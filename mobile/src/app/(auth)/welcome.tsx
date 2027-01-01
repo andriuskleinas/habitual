@@ -13,25 +13,31 @@ const STEPS = [
 
 export default function WelcomeScreen() {
   return (
-    <Screen topInset>
-      <View style={{ paddingTop: 40, gap: 24 }}>
+    <Screen
+      topInset
+      aside={
+        <>
+          <View style={{ gap: 18 }}>
+            {STEPS.map(([title, detail]) => (
+              <View key={title}>
+                <T variant="strong">{title}</T>
+                <T color="mutedForeground">{detail}</T>
+              </View>
+            ))}
+          </View>
+          <View style={{ gap: 12 }}>
+            <Button title="Create an account" onPress={() => router.push('/sign-up')} />
+            <Button title="Sign in" variant="outline" onPress={() => router.push('/sign-in')} />
+          </View>
+        </>
+      }
+    >
+      <View style={{ paddingTop: 16, gap: 24 }}>
         <Logo />
         <T variant="display" style={{ fontSize: 46, lineHeight: 48 }}>
           Build habits with a buddy{' '}
           <T style={{ fontFamily: fonts.serif, fontSize: 50, lineHeight: 48 }}>watching</T>
         </T>
-      </View>
-      <View style={{ gap: 18 }}>
-        {STEPS.map(([title, detail]) => (
-          <View key={title}>
-            <T variant="strong">{title}</T>
-            <T color="mutedForeground">{detail}</T>
-          </View>
-        ))}
-      </View>
-      <View style={{ gap: 12 }}>
-        <Button title="Create an account" onPress={() => router.push('/sign-up')} />
-        <Button title="Sign in" variant="outline" onPress={() => router.push('/sign-in')} />
       </View>
     </Screen>
   );

@@ -89,7 +89,44 @@ export default function InviteScreen() {
   }
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing}>
+    <Screen
+      onRefresh={refresh}
+      refreshing={refreshing}
+      aside={
+        <>
+          <Scoreboard challenge={data} ev={ev} />
+
+          {data.reactions.length > 0 && (
+            <Section title="Reactions">
+              <Reactions reactions={data.reactions} token={token} canModerate={signedIn} onChange={reload} />
+            </Section>
+          )}
+
+          {data.check_ins.some((ci) => ci.note) && (
+            <Section title="Notes">
+              {data.check_ins.filter((ci) => ci.note).slice(0, 10).map((ci) => (
+                <T key={ci.date}>
+                  {formatDay(ci.date, { weekday: true })}
+                  <T color="mutedForeground">{'\n'}{ci.note}</T>
+                </T>
+              ))}
+            </Section>
+          )}
+
+          {data.viewer_is_owner ? null : signedIn ? (
+            <Moderation
+              target={{ challengeId: data.id, token }}
+              name={owner}
+              subject="challenge"
+              onChange={reload}
+              onBlocked={() => router.replace('/')}
+            />
+          ) : (
+            <Button title="Report a problem" variant="link" onPress={() => Linking.openURL(`${SITE_URL}/support`)} />
+          )}
+        </>
+      }
+    >
       <View style={{ gap: 8 }}>
         <T color="mutedForeground">{owner} asked you to keep them honest</T>
         <T variant="display">{data.title}</T>
@@ -144,37 +181,6 @@ export default function InviteScreen() {
         )}
         {result && <Notice tone={result.ok ? 'success' : 'error'}>{result.text}</Notice>}
       </Card>
-
-      <Scoreboard challenge={data} ev={ev} />
-
-      {data.reactions.length > 0 && (
-        <Section title="Reactions">
-          <Reactions reactions={data.reactions} token={token} canModerate={signedIn} onChange={reload} />
-        </Section>
-      )}
-
-      {data.check_ins.some((ci) => ci.note) && (
-        <Section title="Notes">
-          {data.check_ins.filter((ci) => ci.note).slice(0, 10).map((ci) => (
-            <T key={ci.date}>
-              {formatDay(ci.date, { weekday: true })}
-              <T color="mutedForeground">{'\n'}{ci.note}</T>
-            </T>
-          ))}
-        </Section>
-      )}
-
-      {data.viewer_is_owner ? null : signedIn ? (
-        <Moderation
-          target={{ challengeId: data.id, token }}
-          name={owner}
-          subject="challenge"
-          onChange={reload}
-          onBlocked={() => router.replace('/')}
-        />
-      ) : (
-        <Button title="Report a problem" variant="link" onPress={() => Linking.openURL(`${SITE_URL}/support`)} />
-      )}
     </Screen>
   );
 }

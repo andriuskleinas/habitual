@@ -164,6 +164,7 @@ These can't be checked in a browser preview:
 - [ ] Check in with airplane mode on, then reconnect
 - [ ] Open an invite link from Messages with the app installed
 - [ ] Largest text size, VoiceOver and TalkBack
+- [ ] On an iPhone Duo or another folding phone: fold and unfold while typing a note
 - [ ] Delete a test account
 
 ## 8. Submit
@@ -191,4 +192,5 @@ For later releases, raise `version` in `app.config.ts`. Build numbers go up on t
 - An offline check-in must reach the server by 06:00 UTC the next day, or the app says it came too late.
 - The blocked-wording list is a short English starter list in `private.blocked_terms`. Add to it as
   you learn what people write.
-- iPhone only, no iPad layout. English only.
+- iPhone only, no iPad layout. English only. An open iPhone Duo shows two columns, one on each side of
+  the fold.

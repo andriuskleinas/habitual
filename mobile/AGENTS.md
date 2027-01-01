@@ -16,6 +16,9 @@ Expo SDK 58, Expo Router, React Native. The root `AGENTS.md` applies too.
   storage, network and notification calls in `data.ts` and `notifications.ts`.
 - **Cache keys start with `habitual:`**, because sign-out deletes by that prefix.
 - **Ask for notification permission only when someone turns one on.**
+- **Screens must survive folding.** Pass `aside` to `Screen` for the right-hand
+  page of an open iPhone Duo (`null` if it's empty, left out for a centred form).
+  Use each side's safe-area inset separately; they aren't equal on that phone.
 - Colours follow the website's rules (`src/lib/theme.ts`). Use the `*Ink` shades for text.
 
 Check with `npm run typecheck`, `npm run lint`, `npm test`, `npm run bundle` and

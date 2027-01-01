@@ -39,41 +39,46 @@ export default function AccountScreen() {
   const email = session?.user.email ?? '';
 
   return (
-    <Screen topInset>
+    <Screen
+      topInset
+      aside={
+        <>
+          <Section title="Your account">
+            <View>
+              <Row title="Your details" onPress={() => router.push('/account/profile')} />
+              <Row title="Password" onPress={() => router.push('/account/password')} />
+              <Row title="Blocked people" onPress={() => router.push('/account/blocked')} />
+              <Row title="Delete account" destructive onPress={() => router.push('/account/delete')} />
+            </View>
+          </Section>
+
+          <Section title="Help">
+            <View>
+              <Row title="Support" onPress={() => openSite('/support')} />
+              <Row title="Privacy policy" onPress={() => openSite('/privacy')} />
+              <Row title="Terms of use" onPress={() => openSite('/terms')} />
+            </View>
+          </Section>
+
+          <Button
+            title="Sign out"
+            variant="outline"
+            onPress={() =>
+              confirm('Sign out?', 'Check-ins that haven’t been sent yet will be lost.', 'Sign out', signOut)
+            }
+          />
+          <T variant="small" color="mutedForeground" style={{ textAlign: 'center' }}>
+            Habitual {Constants.expoConfig?.version}
+          </T>
+        </>
+      }
+    >
       <View style={{ gap: 4 }}>
         <T variant="display">{displayName(profile ?? { email })}</T>
         <T color="mutedForeground">{email}</T>
       </View>
 
       {Platform.OS !== 'web' && <NotificationSection userId={userId} />}
-
-      <Section title="Your account">
-        <View>
-          <Row title="Your details" onPress={() => router.push('/account/profile')} />
-          <Row title="Password" onPress={() => router.push('/account/password')} />
-          <Row title="Blocked people" onPress={() => router.push('/account/blocked')} />
-          <Row title="Delete account" destructive onPress={() => router.push('/account/delete')} />
-        </View>
-      </Section>
-
-      <Section title="Help">
-        <View>
-          <Row title="Support" onPress={() => openSite('/support')} />
-          <Row title="Privacy policy" onPress={() => openSite('/privacy')} />
-          <Row title="Terms of use" onPress={() => openSite('/terms')} />
-        </View>
-      </Section>
-
-      <Button
-        title="Sign out"
-        variant="outline"
-        onPress={() =>
-          confirm('Sign out?', 'Check-ins that haven’t been sent yet will be lost.', 'Sign out', signOut)
-        }
-      />
-      <T variant="small" color="mutedForeground" style={{ textAlign: 'center' }}>
-        Habitual {Constants.expoConfig?.version}
-      </T>
     </Screen>
   );
 }
