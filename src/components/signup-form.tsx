@@ -173,6 +173,12 @@ export function SignupForm({ next }: { next: string }) {
           {status === "sending" ? "Creating account…" : "Create account"}
         </Button>
 
+        <p className="text-muted-foreground text-center text-xs text-pretty">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="underline underline-offset-4">terms</Link> and{" "}
+          <Link href="/privacy" className="underline underline-offset-4">privacy policy</Link>.
+        </p>
+
         {error && (
           <p className="text-destructive text-sm" role="alert">
             {error}

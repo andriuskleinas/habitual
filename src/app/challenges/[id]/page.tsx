@@ -375,7 +375,7 @@ export default async function ChallengeDetailPage({
                 <h2 className="text-lg tracking-[-0.02em]">
                   {isOwner ? "From your buddies" : "Reactions"}
                 </h2>
-                <ReactionsFeed reactions={reactions} />
+                <ReactionsFeed reactions={reactions} canModerate />
               </section>
             )}
 

@@ -30,6 +30,7 @@ export function LoginForm({
   next,
   hadLinkError = false,
   signedOutForInactivity = false,
+  accountDeleted = false,
   fromInvite = false,
   pendingEmoji = null,
 }: {
@@ -39,6 +40,8 @@ export function LoginForm({
   hadLinkError?: boolean;
   /** True when the idle-timeout watcher signed them out, not a manual click. */
   signedOutForInactivity?: boolean;
+  /** True straight after they deleted their account. */
+  accountDeleted?: boolean;
   /** Arrived from a buddy invite — almost certainly a first-time visitor. */
   fromInvite?: boolean;
   /** Emoji of the reaction they picked before signing in, if any. */
@@ -169,6 +172,12 @@ export function LoginForm({
         </p>
       </div>
 
+      {accountDeleted && (
+        <p className="text-muted-foreground bg-muted/60 rounded-2xl px-4 py-3 text-sm" role="status">
+          Your account and everything in it has been deleted.
+        </p>
+      )}
+
       {signedOutForInactivity && (
         <p className="text-muted-foreground bg-muted/60 flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm">
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -261,6 +270,10 @@ export function LoginForm({
         {mode === "magic" && (
           <p className="text-muted-foreground text-sm text-pretty">
             We&apos;ll email you a link that signs you in — no password needed.
+            If you&apos;re new, this creates your account and you agree to the{" "}
+            <Link href="/terms" className="underline underline-offset-4">terms</Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline underline-offset-4">privacy policy</Link>.
           </p>
         )}
 

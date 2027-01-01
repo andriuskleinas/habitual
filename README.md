@@ -62,6 +62,8 @@ no friction between "I want someone to check on me" and them actually doing it.
 | 🗂️ | **Grouped by what they are** | Challenges are sorted into categories (sport, health, food, mind, reading and learning) from their titles, with no extra question when you create one. |
 | 🔀 | **List, grid or board** | Three dashboard layouts, grouped by category or status, kept in the URL so a view can be bookmarked. Each challenge shows a 14-day chain, its stake and buddy status, and a one-tap check-in. |
 | ⛓️ | **One chain everywhere** | Kept days green, missed days red, today outlined, upcoming empty: the same four states on the landing page, the dashboard and a calendar view on each challenge. |
+| 📱 | **iOS and Android app** | Built and ready for store setup, in [`mobile/`](./mobile): offline check-ins, reminders only when something is due, and push when a buddy reacts. See [docs/app-stores.md](./docs/app-stores.md). |
+| 🛡️ | **Report, block, delete** | Every note and challenge can be reported and its author blocked. Deleting your account removes everything at once. |
 | 🌗 | **Built for phones** | Mobile-first layout that grows into a desktop shell, dark mode, confetti on check-in. |
 
 ## How it's built
@@ -82,11 +84,12 @@ flowchart LR
 | Layer | Choices |
 |---|---|
 | **Frontend** | Next.js 15 App Router (Server Components, streaming `loading.tsx` routes), React 19, Tailwind CSS 4, shadcn/ui on Radix primitives, Instrument Sans and Instrument Serif, `lucide-react`, `qrcode.react`, `canvas-confetti` |
-| **Backend** | Server Actions are the backend: mutations live in `actions.ts` next to the routes that use them. The only route handlers are the auth callback and a cron keep-alive. |
-| **Database** | Supabase Postgres, 5 tables with row-level security on every one, versioned SQL in [`supabase/migrations/`](./supabase/migrations). Cross-user reads (invite lookup, claiming an invite, reactions with names) go through narrow `SECURITY DEFINER` RPCs. `CHECK` constraints guard cadences and skip rules; a unique constraint enforces one check-in per day. |
+| **Phone app** | Expo and React Native with Expo Router, sharing the scoring, validation and database types in `src/lib` with the website |
+| **Backend** | Server Actions are the website's backend: mutations live in `actions.ts` next to the routes that use them. The only route handlers are the auth callback, a cron keep-alive and the app-link files. |
+| **Database** | Supabase Postgres, with row-level security on every one, versioned SQL in [`supabase/migrations/`](./supabase/migrations). Cross-user reads (invite lookup, claiming an invite, reactions with names) go through narrow `SECURITY DEFINER` RPCs. `CHECK` constraints guard cadences and skip rules; a unique constraint enforces one check-in per day. |
 | **Scoring** | One pure module, `src/lib/challenges.ts`, derives streaks, progress, skips and win/fail state from raw check-ins on every read. Nothing about status is stored. |
 | **Auth** | Supabase Auth: email + password or magic link (PKCE), password reset, email change, a magic-link buddy can add a password to become a full account, 30-minute idle sign-out |
-| **Quality** | 25 unit tests on the scoring engine and category inference (Node's built-in test runner, no extra deps) and 30 SQL tests of the access rules, run against a throwaway Postgres; GitHub Actions runs typecheck, lint, both test suites and a production build on every push |
+| **Quality** | Unit tests on scoring, validation, categories, the phone app's offline queue and its reminders (Node's built-in test runner, no extra deps), and SQL tests of the access rules against a throwaway Postgres; GitHub Actions runs them with typecheck, lint and production builds of both clients |
 | **Automation** | A Postgres trigger + `pg_net` posts a Slack alert on each confirmed signup (webhook URL kept in Vault); a keep-alive RPC writes a heartbeat twice a day from GitHub Actions and three times a day from Vercel Cron, and the Action restores the project through the Management API if it ever finds it paused |
 | **Hosting** | Vercel, deployed from `main` |
 
@@ -151,6 +154,17 @@ npm run lint
 npm run test:db      # migrations + access rules on a scratch Postgres (needs psql)
 ```
 
+### The phone app
+
+```bash
+cd mobile
+npm install
+cp .env.example .env.local   # same Supabase URL + anon key
+npm start                    # then press w for a browser preview
+```
+
+Building and publishing it is covered in [docs/app-stores.md](./docs/app-stores.md).
+
 ### Environment
 
 | Variable | Purpose |
@@ -158,6 +172,8 @@ npm run test:db      # migrations + access rules on a scratch Postgres (needs ps
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable (anon) key. Safe to expose; access is governed by RLS. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical base URL for OG tags, `robots.txt` / `sitemap.xml`, and server-rendered invite links. Sign-in doesn't depend on it. Inlined at build time, so changing it needs a redeploy. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Contact shown on the support and privacy pages. Falls back to GitHub issues. |
+| `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256` | Let invite links open in the phone apps. The app-link files return 404 until they're set. |
 
 ## What's built
 

@@ -8,6 +8,8 @@ import { displayName, fullName, initials } from "@/lib/profile";
 import { AppHeader } from "@/components/app-header";
 import { ProfileForm } from "@/components/profile-form";
 import { ChangeEmailForm } from "@/components/change-email-form";
+import { DeleteAccountForm } from "@/components/delete-account-form";
+import { unblockUser } from "@/app/moderation/actions";
 import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +31,8 @@ export default async function AccountPage() {
     .select("name, surname, nickname, email, password_set_at")
     .eq("id", user.id)
     .maybeSingle();
+
+  const { data: blocks } = await supabase.rpc("my_blocks");
 
   // `public.users` is a mirror; auth is the source of truth for the address.
   const email = user.email ?? profile?.email ?? "";
@@ -117,6 +121,27 @@ export default async function AccountPage() {
             </Button>
           </Section>
 
+          {blocks && blocks.length > 0 && (
+            <Section
+              title="Blocked people"
+              description="They can't see your challenges, and you don't see theirs."
+            >
+              <ul className="divide-border -my-3 divide-y">
+                {blocks.map((b) => (
+                  <li key={b.user_id} className="flex items-center justify-between gap-4 py-3">
+                    <span className="min-w-0 truncate">{b.name}</span>
+                    <form action={unblockUser}>
+                      <input type="hidden" name="user_id" value={b.user_id} />
+                      <Button type="submit" variant="outline" aria-label={`Unblock ${b.name}`}>
+                        Unblock
+                      </Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
           <section className="border-t pt-8">
             <form action={signOut}>
               <Button type="submit" variant="destructive" size="lg">
@@ -125,6 +150,12 @@ export default async function AccountPage() {
               </Button>
             </form>
           </section>
+
+          <div id="delete" className="scroll-mt-24">
+            <Section title="Delete account" description="Leave, and take everything with you.">
+              <DeleteAccountForm />
+            </Section>
+          </div>
         </div>
       </main>
     </>

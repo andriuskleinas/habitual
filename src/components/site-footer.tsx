@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { LogoMark } from "@/components/brand";
+import { REPO_URL } from "@/lib/site";
 
-const REPO = "https://github.com/andriuskleinas/habitual";
+const REPO = REPO_URL;
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -24,8 +25,12 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
-    title: "Open source",
+    title: "Help & legal",
     links: [
+      { label: "Support", href: "/support" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+      { label: "Delete account", href: "/delete-account" },
       { label: "Source on GitHub", href: REPO, external: true },
       { label: "MIT licence", href: `${REPO}/blob/main/LICENSE`, external: true },
     ],

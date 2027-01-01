@@ -49,6 +49,7 @@ export default async function LoginPage({
               next={target}
               hadLinkError={!!error}
               signedOutForInactivity={reason === "inactivity"}
+              accountDeleted={reason === "deleted"}
               fromInvite={fromInvite}
               pendingEmoji={pendingEmoji}
             />

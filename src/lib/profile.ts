@@ -49,3 +49,6 @@ export function initials(p: ProfileNames): string {
   if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
   return (source.slice(0, 2) || "?").toUpperCase();
 }
+
+/** What someone types to delete their account, on the web and in the app. */
+export const DELETE_CONFIRMATION = "DELETE";

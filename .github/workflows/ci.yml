@@ -37,6 +37,33 @@ jobs:
       - name: Build
         run: npm run build
 
+  mobile:
+    # The phone app: types, lint, its own unit tests, and a real iOS + Android
+    # JavaScript bundle. Native builds run on Expo's servers (docs/app-stores.md).
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Bundle
+        run: npm run bundle
+
   database:
     # Apply every migration to a throwaway Postgres and run the access-rule
     # tests (supabase/tests/rls_test.sql) against it.

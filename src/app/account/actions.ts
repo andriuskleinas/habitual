@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { NAME_MAX, NICKNAME_MAX } from "@/lib/profile";
+import { DELETE_CONFIRMATION, NAME_MAX, NICKNAME_MAX } from "@/lib/profile";
 
 export type UpdateProfileState = { error?: string; ok?: boolean };
 
@@ -92,6 +92,35 @@ export async function updateEmail(
   if (error) return { error: error.message };
 
   return { sentTo: email };
+}
+
+export type DeleteAccountState = { error?: string };
+
+/**
+ * Delete the signed-in user and everything they own. The RPC removes the
+ * `auth.users` row; the rest cascades from it.
+ */
+export async function deleteAccount(
+  _prev: DeleteAccountState,
+  formData: FormData,
+): Promise<DeleteAccountState> {
+  const typed = String(formData.get("confirm") ?? "").trim().toUpperCase();
+  if (typed !== DELETE_CONFIRMATION) {
+    return { error: `Type ${DELETE_CONFIRMATION} to confirm.` };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/account");
+
+  const { error } = await supabase.rpc("delete_account");
+  if (error) return { error: "Couldn't delete your account. Try again." };
+
+  // The account is gone, so this only clears the cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?reason=deleted");
 }
 
 /**

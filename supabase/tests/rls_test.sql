@@ -66,17 +66,17 @@ select pg_temp.check((select count(*) from net.requests) = 1,
 
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000000');
 
-insert into public.challenges (id, owner_id, title, stake_text)
-  values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Read daily', '€20 to Bob');
+insert into public.challenges (id, owner_id, title, stake_text, start_date)
+  values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Read daily', '€20 to Bob', (now() at time zone 'utc')::date - 5);
 insert into public.buddies (challenge_id, invite_token)
   values ('11111111-0000-0000-0000-000000000000', '22222222-0000-0000-0000-000000000000');
 insert into public.check_ins (challenge_id, user_id, date)
-  values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', '2026-10-05');
+  values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', (now() at time zone 'utc')::date);
 
 do $$
 begin
   insert into public.check_ins (challenge_id, user_id, date)
-    values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', '2026-10-05');
+    values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', (now() at time zone 'utc')::date);
   raise exception 'FAIL: a second check-in on the same day was accepted';
 exception when unique_violation then
   raise notice 'ok - one check-in per challenge per day';
@@ -181,7 +181,7 @@ select pg_temp.check(
 do $$
 begin
   insert into public.check_ins (challenge_id, user_id, date)
-    values ('11111111-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', '2026-10-06');
+    values ('11111111-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', (now() at time zone 'utc')::date);
   raise exception 'FAIL: a buddy logged a check-in on someone else''s challenge';
 exception when insufficient_privilege then
   raise notice 'ok - only the owner can check in';
@@ -237,4 +237,203 @@ select pg_temp.check(
   (select count(*) = 1 and bool_and(source = 'github') from private.heartbeat),
   'keepalive() updates the single heartbeat row in place');
 
+-- --------------------------------------------------------------------------
+-- Check-in rules (the phone apps write here directly)
+-- --------------------------------------------------------------------------
+
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000000');
+
+create function pg_temp.try_check_in(day date) returns boolean
+language plpgsql
+as $$
+begin
+  insert into public.check_ins (challenge_id, user_id, date)
+    values ('11111111-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', day);
+  return true;
+exception when insufficient_privilege then
+  return false;
+end;
+$$;
+
+select pg_temp.check(not pg_temp.try_check_in((now() at time zone 'utc')::date - 2),
+  'a past day cannot be filled in');
+select pg_temp.check(not pg_temp.try_check_in((now() at time zone 'utc')::date + 1),
+  'a future day cannot be filled in');
+
+update public.check_ins set value = 99;
+delete from public.check_ins;
+select pg_temp.check(
+  (select count(*) = 1 and max(value) = 1 from public.check_ins),
+  'a logged check-in cannot be edited or deleted');
+
+-- --------------------------------------------------------------------------
+-- Objectionable text
+-- --------------------------------------------------------------------------
+
+do $$
+begin
+  insert into public.challenges (owner_id, title)
+    values ('a0000000-0000-0000-0000-000000000000', 'Kill... YOURSELF!');
+  raise exception 'FAIL: objectionable title accepted';
+exception when check_violation then
+  raise notice 'ok - objectionable text is rejected, whatever the punctuation';
+end
+$$;
+insert into public.challenges (id, owner_id, title, start_date)
+  values ('33333333-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000',
+    'Skyscraper sketches', (now() at time zone 'utc')::date);
+select pg_temp.check(
+  exists (select 1 from public.challenges where title = 'Skyscraper sketches'),
+  'ordinary words are left alone');
+
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('d0000000-0000-0000-0000-000000000000', 'dave@example.com', '{"name": "kys"}');
+select pg_temp.check(
+  (select name is null from public.users where id = 'd0000000-0000-0000-0000-000000000000'),
+  'an objectionable sign-up name is blanked without breaking sign-up');
+
+-- --------------------------------------------------------------------------
+-- Push
+-- --------------------------------------------------------------------------
+
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000000');
+select register_push_token('ExponentPushToken[alice]', 'ios');
+do $$
+begin
+  perform * from public.push_tokens;
+  raise exception 'FAIL: push tokens are readable';
+exception when insufficient_privilege then
+  raise notice 'ok - push tokens cannot be read back';
+end
+$$;
+
+select pg_temp.as_user('b0000000-0000-0000-0000-000000000000');
+insert into public.reactions (id, challenge_id, from_user_id, type, message)
+  values ('44444444-0000-0000-0000-000000000000', '11111111-0000-0000-0000-000000000000',
+    'b0000000-0000-0000-0000-000000000000', 'note', 'a private note');
+reset role;
+select pg_temp.check(
+  (select count(*) = 1 and bool_and(body -> 0 ->> 'body' = 'bob left you a note')
+     and bool_and(body::text not like '%private note%')
+   from net.requests where url like 'https://exp.host/%'),
+  'a reaction pushes to the owner''s phone, without the note''s text');
+
+-- --------------------------------------------------------------------------
+-- Reporting and blocking
+-- --------------------------------------------------------------------------
+
+select pg_temp.as_user(null);
+do $$
+begin
+  perform report_content('spam', null, '44444444-0000-0000-0000-000000000000');
+  raise exception 'FAIL: anon could report';
+exception when insufficient_privilege then
+  raise notice 'ok - reporting needs an account';
+end
+$$;
+
+select pg_temp.as_user('d0000000-0000-0000-0000-000000000000');
+select pg_temp.check(
+  report_content('spam', null, '44444444-0000-0000-0000-000000000000') = 'not_found'
+  and block_author('44444444-0000-0000-0000-000000000000') = 'not_found',
+  'a stranger cannot report or block over something they can''t see');
+
+select pg_temp.as_user('c0000000-0000-0000-0000-000000000000');
+select pg_temp.check(
+  report_content('harassment', 'rude', '44444444-0000-0000-0000-000000000000') = 'reported'
+  and report_content('harassment', 'again', '44444444-0000-0000-0000-000000000000') = 'reported',
+  'a buddy can report a reaction, and repeating it is harmless');
+select pg_temp.check(
+  jsonb_array_length(reactions_for_challenge('11111111-0000-0000-0000-000000000000')) = 1,
+  'a reported reaction disappears for the person who reported it');
+do $$
+begin
+  perform * from public.reports;
+  raise exception 'FAIL: reports are readable';
+exception when insufficient_privilege then
+  raise notice 'ok - reports are not readable through the API';
+end
+$$;
+reset role;
+select pg_temp.check(
+  (select count(*) = 1 and bool_and(snapshot = 'a private note') from public.reports),
+  'one report is stored, with what was said');
+
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000000');
+select pg_temp.check(
+  block_author('44444444-0000-0000-0000-000000000000') = 'blocked',
+  'an owner can block the author of a reaction');
+select pg_temp.check(
+  jsonb_array_length(reactions_for_challenge('11111111-0000-0000-0000-000000000000')) = 0,
+  'everything a blocked person wrote disappears');
+select pg_temp.check(
+  (select count(*) = 1 and bool_and(name = 'bob') from my_blocks()),
+  'my_blocks lists who you blocked');
+select pg_temp.check(
+  (select count(*) from public.buddies
+   where challenge_id = '11111111-0000-0000-0000-000000000000') = 1,
+  'blocking removes only the blocked buddy');
+select pg_temp.check(
+  challenge_by_invite('22222222-0000-0000-0000-000000000000') is null,
+  'blocking kills the old invite link');
+select set_config('test.new_token', (select invite_token::text from public.buddies
+  where challenge_id = '11111111-0000-0000-0000-000000000000' limit 1), false);
+
+select pg_temp.as_user('b0000000-0000-0000-0000-000000000000');
+select pg_temp.check((select count(*) from public.challenges) = 0,
+  'a blocked buddy loses the challenge');
+select pg_temp.check(
+  claim_invite(current_setting('test.new_token')::uuid) ->> 'result' = 'not_found'
+  and challenge_by_invite(current_setting('test.new_token')::uuid) is null,
+  'the new link is dead for the blocked person too');
+
+select pg_temp.as_user('c0000000-0000-0000-0000-000000000000');
+select pg_temp.check((select count(*) from public.challenges) = 1,
+  'other buddies keep watching');
+
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000000');
+select unblock_user('b0000000-0000-0000-0000-000000000000');
+select pg_temp.check((select count(*) from my_blocks()) = 0, 'unblocking works');
+
+-- --------------------------------------------------------------------------
+-- Account deletion
+-- --------------------------------------------------------------------------
+
+select pg_temp.as_user(null);
+do $$
+begin
+  perform delete_account();
+  raise exception 'FAIL: anon could call delete_account';
+exception when insufficient_privilege then
+  raise notice 'ok - anon cannot call delete_account';
+end
+$$;
+
+select pg_temp.as_user('c0000000-0000-0000-0000-000000000000');
+select delete_account();
+reset role;
+select pg_temp.check(
+  not exists (select 1 from auth.users where id = 'c0000000-0000-0000-0000-000000000000')
+  and not exists (select 1 from public.users where id = 'c0000000-0000-0000-0000-000000000000'),
+  'deleting an account removes the sign-in and the profile');
+select pg_temp.check(
+  (select count(*) = 1 and bool_and(reporter_id is null) from public.reports),
+  'their report survives without their name');
+select pg_temp.check(
+  (select status = 'pending' and buddy_user_id is null from public.buddies
+   where invite_token = current_setting('test.new_token')::uuid),
+  'the owner''s invite link is open again');
+
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000000');
+select delete_account();
+reset role;
+select pg_temp.check(
+  (select count(*) from public.challenges) = 0
+  and (select count(*) from public.check_ins) = 0
+  and (select count(*) from public.push_tokens) = 0
+  and exists (select 1 from public.users where id = 'b0000000-0000-0000-0000-000000000000'),
+  'an owner''s data goes with them, and nobody else''s does');
+
 \echo 'All access-rule tests passed.'
+

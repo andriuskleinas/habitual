@@ -253,13 +253,42 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      block_author: {
+        Args: {
+          p_challenge_id?: string
+          p_reaction_id?: string
+          p_token?: string
+        }
+        Returns: string
+      }
       challenge_by_invite: { Args: { p_token: string }; Returns: Json }
       claim_invite: { Args: { p_token: string }; Returns: Json }
+      delete_account: { Args: never; Returns: undefined }
       keepalive: { Args: { p_source?: string }; Returns: string }
+      my_blocks: {
+        Args: never
+        Returns: { created_at: string; name: string; user_id: string }[]
+      }
       reactions_for_challenge: {
         Args: { p_challenge_id: string }
         Returns: Json
       }
+      register_push_token: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      report_content: {
+        Args: {
+          p_challenge_id?: string
+          p_details?: string
+          p_reaction_id?: string
+          p_reason: string
+          p_token?: string
+        }
+        Returns: string
+      }
+      unblock_user: { Args: { p_user_id: string }; Returns: undefined }
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

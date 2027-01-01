@@ -4,6 +4,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 /** Only the public marketing surface — everything else is per-user or tokened. */
 export default function sitemap(): MetadataRoute.Sitemap {
+  const plain = ["/login", "/support", "/privacy", "/terms", "/delete-account"];
   return [
     {
       url: siteUrl,
@@ -11,11 +12,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 1,
     },
-    {
-      url: `${siteUrl}/login`,
+    ...plain.map((path) => ({
+      url: `${siteUrl}${path}`,
       lastModified: new Date(),
-      changeFrequency: "yearly",
+      changeFrequency: "yearly" as const,
       priority: 0.5,
-    },
+    })),
   ];
 }

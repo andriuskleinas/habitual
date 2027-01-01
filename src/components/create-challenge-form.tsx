@@ -24,6 +24,7 @@ import {
   WEEKDAYS,
   type AllowanceMode,
 } from "@/lib/challenges";
+import { STAKE_MAX, TITLE_MAX } from "@/lib/new-challenge";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,9 +58,6 @@ const GOAL_MODES = [
 ] as const;
 
 type GoalModeValue = (typeof GOAL_MODES)[number]["value"];
-
-const TITLE_MAX = 80;
-const STAKE_MAX = 200;
 
 type Field = HTMLInputElement | HTMLTextAreaElement | null;
 

@@ -1,4 +1,9 @@
+import { ModerationMenu } from "@/components/moderation-menu";
+
 export type ReactionItem = {
+  id?: string;
+  /** Written by the viewer, so there is nothing to report. */
+  is_mine?: boolean;
   type: string;
   message: string | null;
   from_name: string | null;
@@ -24,7 +29,17 @@ function timeAgo(iso: string): string {
 }
 
 /** Shared reactions wall for the buddy (invite) and owner (detail) views. */
-export function ReactionsFeed({ reactions }: { reactions: ReactionItem[] }) {
+export function ReactionsFeed({
+  reactions,
+  canModerate = false,
+  token,
+}: {
+  reactions: ReactionItem[];
+  /** Signed in, so reports and blocks have someone to belong to. */
+  canModerate?: boolean;
+  /** Invite token, when the viewer got here by link. */
+  token?: string;
+}) {
   if (reactions.length === 0) return null;
 
   return (
@@ -45,7 +60,7 @@ export function ReactionsFeed({ reactions }: { reactions: ReactionItem[] }) {
             >
               {who.slice(0, 1)}
             </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="text-sm">
                 <span className="font-medium">{who}</span>{" "}
                 <span className="text-cheer-ink">{verb}</span>
@@ -60,6 +75,13 @@ export function ReactionsFeed({ reactions }: { reactions: ReactionItem[] }) {
                 </p>
               )}
             </div>
+            {canModerate && r.id && !r.is_mine && (
+              <ModerationMenu
+                target={{ reactionId: r.id, token }}
+                name={who}
+                subject={r.type === "note" ? "note" : "reaction"}
+              />
+            )}
           </li>
         );
       })}

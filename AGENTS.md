@@ -18,9 +18,13 @@ here and no bundled docs to consult.
 
 ## Conventions that will bite you
 
-- **Server actions are the backend.** The only route handlers are
-  `src/app/auth/callback/route.ts` and `src/app/api/keepalive/route.ts` (Vercel
-  Cron can only make a GET). Don't add API routes for things an action can do.
+- **Server actions are the website's backend.** The only route handlers are
+  `src/app/auth/callback/route.ts`, `src/app/api/keepalive/route.ts` (Vercel
+  Cron can only make a GET) and the two app-link files in
+  `src/app/.well-known/`. Don't add API routes for things an action can do.
+- **The phone app talks to Supabase directly**, so a rule that only lives in a
+  server action doesn't protect anything. Enforce it in Postgres (RLS, a
+  `CHECK`, a trigger or an RPC) and treat the action as friendlier wording.
 - **A `"use server"` file may only export async functions.** Exporting a const
   array from one crashes the route at build time; keep constants un-exported or
   move them to a plain module.
@@ -67,6 +71,24 @@ here and no bundled docs to consult.
   type.** The brand green and amber clear 3:1 (icons, bars, large text) but not
   the 4.5:1 body copy needs. `text-success` on a page background fails contrast —
   use `text-success-ink`. Same for amber, where the gap is much worse.
+
+## The phone app (`mobile/`)
+
+Expo app for iOS and Android with its own `package.json`, React version and
+lockfile; see `mobile/AGENTS.md`. Publishing steps are in `docs/app-stores.md`.
+
+- **It imports `src/lib/*` as `@shared/*`** (scoring, validation, report reasons,
+  database types). Those files must stay free of `@/` imports, Next and the DOM.
+  `src/lib/invite.ts` isn't shareable for that reason.
+- **Old app versions stay installed for months.** Don't rename or drop a
+  column, RPC or argument the app uses; add a new one instead.
+- **Anything one person writes and another reads** needs a report and a block
+  option next to it on both clients, and the wording trigger in the database.
+  Both stores require it.
+- **New personal data, SDK or permission?** Update `/privacy`, the privacy
+  manifest in `mobile/app.config.ts` and the store answers in
+  `docs/app-stores.md` together.
+- `src/lib/app-ids.ts` and `mobile/app.config.ts` hold the same bundle id.
 
 ## Working here
 

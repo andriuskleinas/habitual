@@ -20,6 +20,7 @@ import { Wordmark } from "@/components/brand";
 import { BuddyReactions, CheerPrompt } from "@/components/buddy-reactions";
 import { parsePendingReaction } from "@/lib/reactions";
 import { ChainGrid } from "@/components/chain-grid";
+import { ModerationMenu } from "@/components/moderation-menu";
 import { ReactionsFeed } from "@/components/reactions-feed";
 import { StickyCheerBar } from "@/components/sticky-cheer-bar";
 import { Button } from "@/components/ui/button";
@@ -420,7 +421,11 @@ export default async function InvitePage({
         {reactions.length > 0 && (
           <section className="border-border bg-card mt-12 flex flex-col gap-4 rounded-3xl border p-5 sm:p-6">
             <h2 className="text-xl tracking-[-0.025em]">Reactions</h2>
-            <ReactionsFeed reactions={reactions} />
+            <ReactionsFeed
+              reactions={reactions}
+              canModerate={isSignedIn}
+              token={token}
+            />
           </section>
         )}
 
@@ -543,7 +548,26 @@ export default async function InvitePage({
         )}
 
         <footer className="text-muted-foreground mt-10 text-center text-xs">
-          Habitual. Habits stick when someone&apos;s watching.
+          <p>Habitual. Habits stick when someone&apos;s watching.</p>
+          {!isOwner && (
+            <div className="mt-3 flex items-center justify-center gap-2">
+              {isSignedIn ? (
+                <>
+                  Something wrong here?
+                  <ModerationMenu
+                    target={{ challengeId: view.id, token }}
+                    name={owner}
+                    subject="challenge"
+                    leaveTo="/dashboard"
+                  />
+                </>
+              ) : (
+                <Link href="/support" className="underline underline-offset-4">
+                  Report a problem
+                </Link>
+              )}
+            </div>
+          )}
         </footer>
       </main>
 
