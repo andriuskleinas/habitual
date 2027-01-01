@@ -11,7 +11,7 @@ name: Supabase keep-alive
 # 2. Two schedulers. GitHub runs scheduled jobs on a best-effort basis (late,
 #    or dropped under load) and disables them in a public repo after 60 days
 #    without commits, so this runs twice a day at off-peak minutes, and Vercel
-#    Cron pings /api/keepalive daily on its own (vercel.json).
+#    Cron pings /api/keepalive three times a day on its own (vercel.json).
 # 3. Self-healing. If the ping fails and the project turns out to be paused,
 #    this job restores it through the Management API, as long as the
 #    SUPABASE_ACCESS_TOKEN secret is set. It still fails the run either way,

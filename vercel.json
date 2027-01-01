@@ -3,7 +3,15 @@
   "crons": [
     {
       "path": "/api/keepalive",
+      "schedule": "41 3 * * *"
+    },
+    {
+      "path": "/api/keepalive",
       "schedule": "41 11 * * *"
+    },
+    {
+      "path": "/api/keepalive",
+      "schedule": "41 19 * * *"
     }
   ]
 }

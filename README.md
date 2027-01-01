@@ -76,7 +76,7 @@ flowchart LR
   S -->|magic link, PKCE callback| V
   S -->|pg_net, webhook from Vault| SL[Slack: new signup]
   GH[GitHub Actions] -->|keep-alive write, twice a day| S
-  VC[Vercel Cron] -->|daily /api/keepalive| V
+  VC[Vercel Cron] -->|3x daily /api/keepalive| V
 ```
 
 | Layer | Choices |
@@ -87,7 +87,7 @@ flowchart LR
 | **Scoring** | One pure module, `src/lib/challenges.ts`, derives streaks, progress, skips and win/fail state from raw check-ins on every read. Nothing about status is stored. |
 | **Auth** | Supabase Auth: email + password or magic link (PKCE), password reset, email change, a magic-link buddy can add a password to become a full account, 30-minute idle sign-out |
 | **Quality** | 25 unit tests on the scoring engine and category inference (Node's built-in test runner, no extra deps) and 30 SQL tests of the access rules, run against a throwaway Postgres; GitHub Actions runs typecheck, lint, both test suites and a production build on every push |
-| **Automation** | A Postgres trigger + `pg_net` posts a Slack alert on each confirmed signup (webhook URL kept in Vault); a keep-alive RPC writes a heartbeat twice a day from GitHub Actions and daily from Vercel Cron, and the Action restores the project through the Management API if it ever finds it paused |
+| **Automation** | A Postgres trigger + `pg_net` posts a Slack alert on each confirmed signup (webhook URL kept in Vault); a keep-alive RPC writes a heartbeat twice a day from GitHub Actions and three times a day from Vercel Cron, and the Action restores the project through the Management API if it ever finds it paused |
 | **Hosting** | Vercel, deployed from `main` |
 
 ### Engineering highlights

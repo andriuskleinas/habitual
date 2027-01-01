@@ -46,8 +46,8 @@ here and no bundled docs to consult.
 - **Don't remove the keep-alive.** The free-tier project pauses after ~7 days
   of low database activity, and a read-only ping was not enough (it paused
   twice within 5 days of one). `public.keepalive()` writes a heartbeat; it's
-  called twice a day by `.github/workflows/supabase-keepalive.yml` and daily
-  by Vercel Cron (`vercel.json` → `/api/keepalive`). `select * from
+  called twice a day by `.github/workflows/supabase-keepalive.yml` and three
+  times a day by Vercel Cron (`vercel.json` → `/api/keepalive`). `select * from
   private.heartbeat` shows the last ping and which scheduler sent it.
 - Dark mode is class-based, resolved pre-paint by `ThemeScript`. The variant is
   `&:where(.dark, .dark *)` so it also matches `<html>` itself. **It is an

@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Keep-alive for the free-tier Supabase project, hit once a day by Vercel Cron
- * (see `vercel.json`). It's the second, independent pinger next to the GitHub
+ * Keep-alive for the free-tier Supabase project, hit three times a day by Vercel
+ * Cron (see `vercel.json`; the Hobby plan limits each cron to one run a day, so
+ * there are three entries). It's the second, independent pinger next to the GitHub
  * Action, so neither scheduler failing on its own can let the project pause.
  *
  * A route handler rather than a Server Action because a cron job can only make
