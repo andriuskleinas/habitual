@@ -8,17 +8,21 @@ import { confirm, Reactions } from '@/components/reactions';
 import { statusLine } from '@/components/challenge-card';
 import { Button, Card, Field, Loading, Notice, Screen, Section, T } from '@/components/ui';
 import { checkIn, dayEnds, sendWaiting } from '@/lib/check-in';
-import { evaluate, fetchDetail, useData, useQueued } from '@/lib/data';
+import { evaluate, fetchDetail, savedDetail, useData, useQueued } from '@/lib/data';
 import { useUserId } from '@/lib/session';
 import { SITE_URL, supabase } from '@/lib/supabase';
 
 export default function ChallengeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useUserId();
-  const { data, stale, loads, refreshing, refresh, reload } = useData(`challenge:${id}`, async () => {
-    await sendWaiting(userId);
-    return fetchDetail(id);
-  });
+  const { data, stale, loads, refreshing, refresh, reload } = useData(
+    `challenge:${id}`,
+    async () => {
+      await sendWaiting(userId);
+      return fetchDetail(id);
+    },
+    () => savedDetail(userId, id),
+  );
   const { challenges } = useQueued(data ? [data.challenge] : undefined, loads);
   const challenge = challenges?.[0];
 

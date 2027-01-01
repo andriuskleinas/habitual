@@ -138,6 +138,12 @@ export async function fetchDetail(id: string) {
   };
 }
 
+/** A challenge from the saved Today list, so it opens and logs offline unvisited. */
+export async function savedDetail(userId: string, id: string) {
+  const challenge = (await readJSON<Challenge[]>(`mine:${userId}`))?.find((c) => c.id === id);
+  return challenge ? { challenge, reactions: [] as Reaction[], token: null } : null;
+}
+
 /* ------------------------------------------------------------------ cache -- */
 
 const PREFIX = 'habitual:';
@@ -169,24 +175,30 @@ export async function clearLocalData() {
 /**
  * Load on focus and whenever the app comes back to the front, showing the last
  * saved copy straight away. `stale` means what's on screen is that copy because
- * the network failed.
+ * the network failed. `fallback` supplies a first copy when none was saved.
  */
-export function useData<T>(key: string, load: () => Promise<T>) {
+export function useData<T>(
+  key: string,
+  load: () => Promise<T>,
+  fallback?: () => Promise<T | null>,
+) {
   const [data, setData] = useState<T | undefined>(undefined);
   const [stale, setStale] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loads, setLoads] = useState(0);
   const loader = useRef(load);
+  const backup = useRef(fallback);
   const fresh = useRef(false);
 
   useEffect(() => {
     loader.current = load;
+    backup.current = fallback;
   });
 
   useEffect(() => {
     let live = true;
     fresh.current = false;
-    readJSON<T>(key).then((saved) => {
+    (async () => (await readJSON<T>(key)) ?? (await backup.current?.()) ?? null)().then((saved) => {
       if (live && saved !== null && !fresh.current) setData(saved);
     });
     return () => {
@@ -277,13 +289,18 @@ export function flushQueue(userId: string): Promise<number> {
 
 /**
  * Challenges with anything still waiting to send already counted. Re-reads the
- * queue after every load attempt, including failed ones.
+ * queue when the screen comes back and after every load attempt, failed or not.
  */
 export function useQueued(challenges: Challenge[] | undefined, loads: number) {
   const [queue, setQueue] = useState<QueuedCheckIn[]>([]);
   useEffect(() => {
     readQueue().then(setQueue);
   }, [loads]);
+  useFocusEffect(
+    useCallback(() => {
+      readQueue().then(setQueue);
+    }, []),
+  );
   return useMemo(
     () => ({
       challenges: challenges && withQueued(challenges, queue),
